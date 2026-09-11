@@ -5,9 +5,13 @@ from pydantic_settings import SettingsConfigDict
 class Settings(BaseSettings):
     DATABASE_URL: str
 
+    JWT_SECRET: str
+
+    GOOGLE_CLIENT_ID: str
+
     model_config = SettingsConfigDict(
         env_file=".env",
-        env_file_encoding="utf-8"
+        extra="ignore"
     )
 
 

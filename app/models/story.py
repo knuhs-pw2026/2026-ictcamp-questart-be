@@ -1,15 +1,11 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String
-from sqlalchemy import Text
-from sqlalchemy import DateTime
-from sqlalchemy import ForeignKey
+from sqlalchemy import String, Text, DateTime, ForeignKey
 
 from sqlalchemy.dialects.postgresql import JSONB
 
-from sqlalchemy.orm import Mapped
-from sqlalchemy.orm import mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.database import Base
 
@@ -41,6 +37,12 @@ class Story(Base):
 
     story_data: Mapped[dict] = mapped_column(
         JSONB
+    )
+
+    events = relationship(
+        "StoryEvent",
+        back_populates="story",
+        cascade="all, delete-orphan",
     )
 
     created_at: Mapped[datetime] = mapped_column(

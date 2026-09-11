@@ -1,7 +1,17 @@
 from fastapi import FastAPI
 
-from app.routers.users import router as user_router
-from app.routers.stories import router as story_router
+from app.database.database import Base
+from app.database.database import engine
+
+from app.models.user import User
+from app.models.story import Story
+from app.models.quest import Quest
+
+from app.routers.auth import router as auth_router
+from app.routers.users import router as users_router
+from app.routers.stories import router as stories_router
+from app.routers.quests import router as quests_router
+
 
 app = FastAPI(
     title="Questart API",
@@ -9,16 +19,24 @@ app = FastAPI(
     description="""
 Questart Backend API
 
-사용자, 스토리, 퀘스트, 월드, 보상 데이터를 관리하는 API입니다.
+Action-based backend for:
 
-This API is designed for:
-
-- Questart Web App
-- Questart Mobile App
-- Microsoft Copilot Studio
-- Internal AI Services
+- Users
+- Stories
+- Quests
+- Progression
 """
 )
 
-app.include_router(user_router)
-app.include_router(story_router)
+app.include_router(auth_router)
+app.include_router(users_router)
+app.include_router(stories_router)
+app.include_router(quests_router)
+
+
+@app.get("/")
+def health_check():
+    return {
+        "service": "Questart API",
+        "status": "healthy"
+    }
