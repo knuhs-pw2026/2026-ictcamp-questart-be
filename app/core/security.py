@@ -7,23 +7,26 @@ import jwt
 from app.core.config import settings
 
 ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE = timedelta(days=30)
 
 
 def create_access_token(
-    user_id: str,
+    subject: str,
+    additional_claims: dict | None = None,
 ):
     payload = {
-        "sub": user_id,
-        "exp": datetime.now(
-            timezone.utc
-        ) + timedelta(days=30),
+        "sub": subject,
+        "exp": datetime.now(timezone.utc) + ACCESS_TOKEN_EXPIRE,
+        **(additional_claims or {}),
     }
 
-    return jwt.encode(
+    token = jwt.encode(
         payload,
         settings.JWT_SECRET,
         algorithm=ALGORITHM,
     )
+
+    return token, int(ACCESS_TOKEN_EXPIRE.total_seconds())
 
 
 def verify_token(
