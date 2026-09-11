@@ -1,11 +1,5 @@
 from fastapi import FastAPI
-
-from app.database.database import Base
-from app.database.database import engine
-
-from app.models.user import User
-from app.models.story import Story
-from app.models.quest import Quest
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers.auth import router as auth_router
 from app.routers.users import router as users_router
@@ -26,6 +20,19 @@ Action-based backend for:
 - Quests
 - Progression
 """
+)
+
+origins = [
+    "http://localhost:5173",
+    "https://questart.devayaan.me"
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(auth_router)

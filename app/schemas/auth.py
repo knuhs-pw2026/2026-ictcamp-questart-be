@@ -1,16 +1,24 @@
-from pydantic import BaseModel
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict
 
 
-class GoogleLoginRequest(BaseModel):
-    id_token: str = Field(
-        description="Google ID Token"
+class GuestLoginRequest(BaseModel):
+    display_name: str | None = None
+
+
+class GuestUserResponse(BaseModel):
+    id: str
+    display_name: str
+    is_guest: bool
+    onboarding_completed: bool
+
+    model_config = ConfigDict(
+        from_attributes=True,
     )
 
 
-class LoginResponse(BaseModel):
+class GuestLoginResponse(BaseModel):
     access_token: str
-
-    user_id: str
-
-    display_name: str
+    token_type: str = "bearer"
+    expires_in: int
+    is_new_user: bool = True
+    user: GuestUserResponse

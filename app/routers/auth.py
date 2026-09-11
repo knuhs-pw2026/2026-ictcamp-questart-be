@@ -1,22 +1,15 @@
-from fastapi import APIRouter
-from fastapi import Depends
-from fastapi import HTTPException
+import random
 
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from google.oauth2 import id_token
-from google.auth.transport import requests
-
-from app.core.config import settings
 from app.core.security import create_access_token
-
 from app.database.dependencies import get_db
-
 from app.models.user import User
-
 from app.schemas.auth import (
-    GoogleLoginRequest,
-    LoginResponse,
+    GuestLoginRequest,
+    GuestLoginResponse,
+    GuestUserResponse,
 )
 
 router = APIRouter(
@@ -24,77 +17,64 @@ router = APIRouter(
     tags=["Authentication"],
 )
 
+ADVENTURER_NAMES = [
+    "새싹 모험가",
+    "숲길 탐험가",
+    "별빛 관찰자",
+    "구름 수집가",
+    "초록빛 발견가",
+]
+
+
 @router.post(
-    "/google",
-    operation_id="googleLogin",
-    summary="Google Login",
+    "/guest",
+    response_model=GuestLoginResponse,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="createGuestSession",
+    summary="Create Guest Session",
     description="""
-Exchange a Google ID Token for a Questart JWT.
+Creates a temporary Questart user and issues a Questart access token.
 
-Use when:
-- User signs into Questart
-- User registers via Google
-
-Returns a Questart access token.
-
-If the user does not exist,
-a new user account is automatically created.
-"""
+This endpoint does not require Google login, an email address, or a password.
+The returned access token must be used for subsequent authenticated API calls.
+""",
 )
-def google_login(
-    request: GoogleLoginRequest,
+def create_guest_session(
+    payload: GuestLoginRequest,
     db: Session = Depends(get_db),
-):
-    try:
-        token_info = id_token.verify_oauth2_token(
-            request.id_token,
-            requests.Request(),
-            settings.GOOGLE_CLIENT_ID,
-        )
-
-    except Exception:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid Google token",
-        )
-
-    google_id = token_info["sub"]
-
-    email = token_info["email"]
-
-    display_name = token_info.get(
-        "name",
-        "Questart User"
+) -> GuestLoginResponse:
+    display_name = (
+        payload.display_name.strip()
+        if payload.display_name and payload.display_name.strip()
+        else random.choice(ADVENTURER_NAMES)
     )
 
-    profile_image = token_info.get(
-        "picture"
+    user = User(
+        display_name=display_name,
+        is_guest=True,
+        onboarding_completed=False,
     )
 
-    user = (
-        db.query(User)
-        .filter(User.google_id == google_id)
-        .first()
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    access_token, expires_in = create_access_token(
+        subject=str(user.id),
+        additional_claims={
+            "is_guest": True,
+        },
     )
 
-    if not user:
-        user = User(
-            google_id=google_id,
-            email=email,
-            display_name=display_name,
-            profile_image_url=profile_image,
-        )
-
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
-    access_token = create_access_token(
-        str(user.id)
-    )
-
-    return LoginResponse(
+    return GuestLoginResponse(
         access_token=access_token,
-        user_id=str(user.id),
-        display_name=user.display_name,
+        token_type="bearer",
+        expires_in=expires_in,
+        is_new_user=True,
+        user=GuestUserResponse(
+            id=str(user.id),
+            display_name=user.display_name,
+            is_guest=user.is_guest,
+            onboarding_completed=user.onboarding_completed,
+        ),
     )

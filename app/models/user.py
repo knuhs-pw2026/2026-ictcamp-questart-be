@@ -1,77 +1,60 @@
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime
-from sqlalchemy import Integer
-from sqlalchemy import String
-
-from sqlalchemy.dialects.postgresql import UUID
-
-from sqlalchemy.orm import Mapped
-from sqlalchemy.orm import mapped_column
-from sqlalchemy.orm import relationship
+from sqlalchemy import Boolean, DateTime, String, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.database import Base
+
+if TYPE_CHECKING:
+    from app.models.story import Story
 
 
 class User(Base):
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
-    )
-
-    google_id: Mapped[str] = mapped_column(
-        String(255),
-        unique=True,
-        nullable=False,
-    )
-
-    email: Mapped[str] = mapped_column(
-        String(255),
-        unique=True,
-        nullable=False,
     )
 
     display_name: Mapped[str] = mapped_column(
         String(100),
         nullable=False,
+        default="새로운 모험가",
     )
 
-    profile_image_url: Mapped[str | None] = mapped_column(
-        String(500),
-        nullable=True,
-    )
-
-    level: Mapped[int] = mapped_column(
-        Integer,
-        default=1,
+    is_guest: Mapped[bool] = mapped_column(
+        Boolean,
         nullable=False,
+        default=True,
+        index=True,
     )
 
-    experience: Mapped[int] = mapped_column(
-        Integer,
-        default=0,
+    onboarding_completed: Mapped[bool] = mapped_column(
+        Boolean,
         nullable=False,
+        default=False,
+    )
+
+    stories: Mapped[list["Story"]] = relationship(
+        "Story",
+        back_populates="user",
+        cascade="all, delete-orphan",
     )
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=datetime.utcnow,
+        DateTime(timezone=True),
+        server_default=func.now(),
         nullable=False,
     )
 
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
         nullable=False,
-    )
-
-    stories = relationship(
-        "Story",
-        back_populates="user",
-        cascade="all, delete-orphan",
     )

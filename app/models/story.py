@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 
@@ -9,6 +11,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.database import Base
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.user import User
+    from app.models.quest import Quest
+
 
 class Story(Base):
     __tablename__ = "stories"
@@ -19,8 +27,14 @@ class Story(Base):
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id"),
+        ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
+    )
+
+    user: Mapped["User"] = relationship(
+        "User",
+        back_populates="stories",
     )
 
     title: Mapped[str] = mapped_column(
@@ -41,6 +55,12 @@ class Story(Base):
 
     events = relationship(
         "StoryEvent",
+        back_populates="story",
+        cascade="all, delete-orphan",
+    )
+
+    quests: Mapped[list["Quest"]] = relationship(
+        "Quest",
         back_populates="story",
         cascade="all, delete-orphan",
     )

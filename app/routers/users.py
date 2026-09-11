@@ -45,7 +45,6 @@ def get_current_user_info(
 ):
     return {
         "user_id": str(current_user.id),
-        "google_id": current_user.google_id,
         "email": current_user.email,
         "display_name": current_user.display_name,
         "profile_image_url": current_user.profile_image_url,
