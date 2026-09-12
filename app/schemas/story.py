@@ -3,6 +3,8 @@ from typing import Any
 from pydantic import BaseModel
 from pydantic import Field
 
+from app.schemas.quest import QuestResponse
+
 
 class StoryData(BaseModel):
     world_theme: str | None = Field(
