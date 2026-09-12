@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Text, DateTime, ForeignKey
+from sqlalchemy import String, Text, DateTime, ForeignKey, Integer
 
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -51,6 +51,24 @@ class Story(Base):
 
     story_data: Mapped[dict] = mapped_column(
         JSONB
+    )
+
+    current_level: Mapped[int] = mapped_column(
+        Integer,
+        default=1,
+        server_default="1",
+    )
+
+    total_experience: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+    )
+
+    completed_quest_count: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
     )
 
     events = relationship(
